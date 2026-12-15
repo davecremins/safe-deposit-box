@@ -217,6 +217,17 @@ func TestEmptyFinalChunkAfterDataRejected(t *testing.T) {
 	}
 }
 
+// TestEmptyInput checks that empty input gets its own error, which still
+// matches ErrNotSDB for callers that only check for that.
+func TestEmptyInput(t *testing.T) {
+	for _, in := range [][]byte{nil, {}} {
+		_, err := decrypt(in, testPass)
+		if !errors.Is(err, ErrEmpty) || !errors.Is(err, ErrNotSDB) {
+			t.Errorf("%q: expected ErrEmpty wrapping ErrNotSDB, got %v", in, err)
+		}
+	}
+}
+
 // TestNotSDB checks that empty and non-SDB inputs are identified as such.
 func TestNotSDB(t *testing.T) {
 	for _, in := range [][]byte{nil, []byte("S"), []byte("hello world, not encrypted")} {

@@ -118,6 +118,9 @@ func readHeader(r io.Reader) (*header, error) {
 		if err != nil && err != io.EOF && err != io.ErrUnexpectedEOF {
 			return nil, err
 		}
+		if n == 0 {
+			return nil, ErrEmpty
+		}
 		return nil, ErrNotSDB
 	}
 	if err == io.ErrUnexpectedEOF {

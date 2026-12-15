@@ -10,6 +10,7 @@ package safe
 
 import (
 	"errors"
+	"fmt"
 	"io"
 
 	km "gitlab.com/davecremins/safe-deposit-box/key-mgt"
@@ -19,6 +20,9 @@ import (
 var (
 	// ErrNotSDB means the input does not start with the SDB magic bytes.
 	ErrNotSDB = errors.New("input is not a safe deposit box file")
+	// ErrEmpty means the input contains no data at all. It wraps ErrNotSDB,
+	// so errors.Is(err, ErrNotSDB) also matches it.
+	ErrEmpty = fmt.Errorf("%w: it is empty", ErrNotSDB)
 	// ErrUnsupportedVersion means the file uses an unknown format or KDF.
 	ErrUnsupportedVersion = errors.New("unsupported safe deposit box format")
 	// ErrWrongPassphrase means the data key could not be unwrapped: either
