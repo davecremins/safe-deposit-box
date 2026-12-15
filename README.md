@@ -21,7 +21,7 @@ sdb encrypt secrets.txt              # writes secrets.txt.sdb, prompts for a pas
 sdb decrypt secrets.txt.sdb          # writes secrets.txt
 sdb encrypt -o vault.sdb notes.md    # choose the output path
 tar cz docs | sdb encrypt > docs.tgz.sdb
-sdb decrypt docs.tgz.sdb -o - | tar xz
+sdb decrypt -o - docs.tgz.sdb | tar xz
 sdb decrypt -passphrase-file pw.txt backup.sdb   # non-interactive use
 ```
 
@@ -30,6 +30,8 @@ sdb decrypt -passphrase-file pw.txt backup.sdb   # non-interactive use
 | `-o PATH` | output path (`-` for stdout) |
 | `-f` | overwrite an existing output file |
 | `-passphrase-file PATH` | read the passphrase from the first line of a file instead of the terminal |
+
+Flags must come before the file name: `sdb decrypt -o - FILE`, not `sdb decrypt FILE -o -`.
 
 The original file is left in place after encryption. Deleting it securely is up to you,
 because overwriting files in place is unreliable on SSDs and journaling or copy-on-write
