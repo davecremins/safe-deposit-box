@@ -16,22 +16,84 @@ go install gitlab.com/davecremins/safe-deposit-box@latest   # or: go build -o sd
 ```
 
 ## Usage
+`sdb` has two commands, `encrypt` and `decrypt`. They also answer to the short
+names `enc`/`e` and `dec`/`d`. Each takes optional flags and at most one input file:
+
 ```sh
-sdb encrypt secrets.txt              # writes secrets.txt.sdb, prompts for a passphrase twice
-sdb decrypt secrets.txt.sdb          # writes secrets.txt
-sdb encrypt -o vault.sdb notes.md    # choose the output path
-tar cz docs | sdb encrypt > docs.tgz.sdb
-sdb decrypt -o - docs.tgz.sdb | tar xz
-sdb decrypt -passphrase-file pw.txt backup.sdb   # non-interactive use
+sdb encrypt [flags] [FILE]
+sdb decrypt [flags] [FILE]
 ```
 
+`go install` names the binary `safe-deposit-box`. Build it as `sdb` with
+`go build -o sdb .`, or add `alias sdb=safe-deposit-box` to your shell profile.
+
+The passphrase is read from the terminal, even when data is piped in. `encrypt`
+asks for it twice to catch typos; `decrypt` asks once.
+
+### Encrypt
+```sh
+sdb encrypt notes.md                  # writes notes.md.sdb
+sdb encrypt -o vault.sdb notes.md     # choose the output path
+sdb encrypt -f notes.md               # overwrite an existing notes.md.sdb
+sdb encrypt -o - notes.md > notes.sdb # write to stdout
+sdb e notes.md                        # short name
+```
+
+### Decrypt
+```sh
+sdb decrypt notes.md.sdb              # writes notes.md
+sdb decrypt -o copy.md notes.md.sdb   # choose the output path
+sdb decrypt -f notes.md.sdb           # overwrite an existing notes.md
+sdb decrypt -o - notes.md.sdb         # print to the terminal
+sdb decrypt -o backup.tar backup.bin  # input without .sdb needs -o
+sdb d notes.md.sdb                    # short name
+```
+
+### Pipes and streams
+With no input file, or `-` as the file, data is read from stdin and written to stdout.
+```sh
+echo "my secret" | sdb encrypt > secret.sdb
+echo "my secret" | sdb encrypt -o secret.sdb
+sdb encrypt < notes.md > notes.md.sdb
+tar cz docs | sdb encrypt > docs.tgz.sdb
+
+sdb decrypt < secret.sdb
+cat secret.sdb | sdb decrypt -
+sdb decrypt -o docs.tgz - < docs.tgz.sdb
+sdb decrypt -o - docs.tgz.sdb | tar xz
+```
+
+### Scripts
+`-passphrase-file` reads the passphrase from the first line of a file, so no
+terminal is needed. Keep that file private (`chmod 600`).
+```sh
+sdb encrypt -passphrase-file pw.txt backup.tar
+pg_dump mydb | sdb encrypt -passphrase-file pw.txt > mydb.sql.sdb
+sdb decrypt -passphrase-file pw.txt -o - mydb.sql.sdb | psql mydb
+```
+
+### Help
+```sh
+sdb help          # list the commands
+sdb encrypt -h    # list the flags of a command
+```
+
+### Flags
 | Flag | Meaning |
 |------|---------|
 | `-o PATH` | output path (`-` for stdout) |
 | `-f` | overwrite an existing output file |
 | `-passphrase-file PATH` | read the passphrase from the first line of a file instead of the terminal |
 
-Flags must come before the file name: `sdb decrypt -o - FILE`, not `sdb decrypt FILE -o -`.
+Rules worth knowing:
+- Flags must come before the file name: `sdb decrypt -o - FILE`, not `sdb decrypt FILE -o -`.
+- Default output: `encrypt FILE` writes `FILE.sdb`; `decrypt FILE.sdb` writes `FILE`;
+  stdin input goes to stdout.
+- An existing output file is never replaced unless `-f` is given, and the input
+  can never be its own output.
+- `encrypt` refuses to write encrypted data to a terminal; redirect stdout or use `-o`.
+- Exit codes: `0` success, `1` the operation failed (wrong passphrase, I/O error,
+  existing output), `2` invalid command line.
 
 The original file is left in place after encryption. Deleting it securely is up to you,
 because overwriting files in place is unreliable on SSDs and journaling or copy-on-write
